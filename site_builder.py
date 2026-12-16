@@ -1,0 +1,1139 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+EmilyTokyoStyle Self-Hosted GEO Editorial Static Site Builder (Zero Dependencies).
+
+Compiles validated JSON Pillar Guides in `content/posts/*.json` into a complete,
+Japanese-magazine-grade static website in `docs/` ready for GitHub Pages or
+Cloudflare Pages:
+  - Semantic HTML5 pages: index.html, about/index.html, posts/<slug>/index.html
+  - Full JSON-LD Structured Data:
+      * WebSite + Person (with sameAs Entity Graph) on Home & About
+      * Article / BlogPosting + FAQPage + BreadcrumbList on every Pillar Guide
+  - GEO / AI Crawler Artifacts:
+      * /llms.txt (concise structured directory)
+      * /llms-full.txt (complete clean Markdown knowledge corpus)
+      * /sitemap.xml (valid XML sitemap)
+      * /rss.xml (valid RSS 2.0 feed)
+      * /robots.txt (explicitly welcomes Googlebot, GPTBot, OAI-SearchBot,
+        PerplexityBot, ClaudeBot, Google-Extended)
+      * /.nojekyll (clean GitHub Pages serving)
+  - Fail-closed Gate A validation via geo_validator.py before writing output.
+
+Usage:
+  python site_builder.py --build [--base-url https://...]
+  python site_builder.py --build --deploy
+"""
+
+import argparse
+import html
+import json
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+from email.utils import format_datetime
+from pathlib import Path
+from typing import Any, Dict, List
+from zoneinfo import ZoneInfo
+
+from geo_validator import validate_corpus
+
+GEO_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = GEO_DIR / "config.json"
+TAIPEI_TZ = ZoneInfo("Asia/Taipei")
+
+
+def _e(text: Any) -> str:
+    return html.escape(str(text or ""), quote=True)
+
+
+def _json_ld_script(obj: Any) -> str:
+    payload = json.dumps(obj, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    return f'<script type="application/ld+json">\n{payload}\n</script>'
+
+
+def _build_css(tokens: Dict[str, str]) -> str:
+    return f"""/* EmilyTokyoStyle — Certified Editorial Design Tokens */
+:root {{
+  --bg-cream: {tokens.get("bg_cream", "#FAF6F0")};
+  --card-warm: {tokens.get("card_warm", "#F2EBE1")};
+  --ink-dark: {tokens.get("ink_dark", "#2B231E")};
+  --ink-body: {tokens.get("ink_body", "#443A33")};
+  --ink-muted: {tokens.get("ink_muted", "#928070")};
+  --accent-taupe: {tokens.get("accent_taupe", "#A88B72")};
+  --border-hair: {tokens.get("border_hair", "#DDD3C6")};
+  --white: #FFFFFF;
+  --max-w: 880px;
+}}
+
+* {{ box-sizing: border-box; }}
+
+html {{
+  background: var(--bg-cream);
+  color: var(--ink-body);
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  font-size: 16.5px;
+  line-height: 1.88;
+  -webkit-font-smoothing: antialiased;
+}}
+
+body {{
+  margin: 0;
+  background: var(--bg-cream);
+  color: var(--ink-body);
+}}
+
+a {{
+  color: var(--ink-dark);
+  text-decoration: underline;
+  text-decoration-color: var(--border-hair);
+  text-underline-offset: 4px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}}
+
+a:hover {{
+  color: var(--accent-taupe);
+  text-decoration-color: var(--accent-taupe);
+}}
+
+.site-header {{
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(250, 246, 240, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-hair);
+}}
+
+.header-inner {{
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}}
+
+.brand {{
+  font-family: "PT Serif", "Noto Serif TC", serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink-dark);
+}}
+
+.site-nav {{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  font-size: 0.9rem;
+}}
+
+.site-nav a {{
+  text-decoration: none;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}}
+
+.site-nav a:hover, .site-nav a.active {{
+  color: var(--ink-dark);
+}}
+
+main {{
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 36px 22px 72px;
+}}
+
+.hero {{
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 28px;
+  align-items: center;
+  padding: 28px 30px;
+  background: var(--card-warm);
+  border: 1px solid var(--border-hair);
+  border-radius: 16px;
+  margin-bottom: 42px;
+}}
+
+.hero-avatar {{
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--white);
+  box-shadow: 0 4px 18px rgba(43, 35, 30, 0.08);
+}}
+
+.kicker {{
+  font-family: "PT Serif", serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-taupe);
+  margin: 0 0 8px;
+}}
+
+h1 {{
+  font-size: 1.85rem;
+  line-height: 1.38;
+  color: var(--ink-dark);
+  font-weight: 600;
+  margin: 0 0 12px;
+}}
+
+h2 {{
+  font-size: 1.36rem;
+  line-height: 1.45;
+  color: var(--ink-dark);
+  font-weight: 600;
+  margin: 42px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-hair);
+}}
+
+h3 {{
+  font-size: 1.1rem;
+  color: var(--ink-dark);
+  font-weight: 600;
+  margin: 22px 0 8px;
+}}
+
+.subtitle {{
+  color: var(--ink-muted);
+  font-size: 0.98rem;
+  margin: 0 0 16px;
+}}
+
+.social-pills {{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}}
+
+.pill {{
+  display: inline-block;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-hair);
+  font-size: 0.82rem;
+  color: var(--ink-body);
+  text-decoration: none;
+}}
+
+.pill:hover {{
+  border-color: var(--accent-taupe);
+  color: var(--ink-dark);
+}}
+
+.post-grid {{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 24px;
+}}
+
+.post-card {{
+  background: var(--white);
+  border: 1px solid var(--border-hair);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}}
+
+.post-card:hover {{
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(43, 35, 30, 0.06);
+}}
+
+.post-card img {{
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: 50% 6%;
+  display: block;
+}}
+
+.post-card-body {{
+  padding: 20px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}}
+
+.meta-row {{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}}
+
+.cat-badge {{
+  background: var(--card-warm);
+  color: var(--accent-taupe);
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}}
+
+.post-card h3 {{
+  margin: 0 0 10px;
+  font-size: 1.12rem;
+  line-height: 1.48;
+}}
+
+.post-card h3 a {{
+  text-decoration: none;
+}}
+
+.post-card p {{
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}}
+
+.breadcrumb {{
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  margin-bottom: 18px;
+}}
+
+.breadcrumb a {{
+  color: var(--ink-muted);
+  text-decoration: none;
+}}
+
+.article-hero-img {{
+  width: 100%;
+  max-height: 540px;
+  object-fit: cover;
+  object-position: 50% 8%;
+  border-radius: 14px;
+  border: 1px solid var(--border-hair);
+  margin: 18px 0 28px;
+}}
+
+.direct-answer {{
+  background: var(--card-warm);
+  border-left: 4px solid var(--accent-taupe);
+  border-radius: 0 12px 12px 0;
+  padding: 20px 24px;
+  margin: 24px 0 32px;
+}}
+
+.direct-answer-label {{
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--accent-taupe);
+  font-weight: 600;
+  margin-bottom: 8px;
+}}
+
+.direct-answer p {{
+  margin: 0;
+  color: var(--ink-dark);
+}}
+
+.table-wrap {{
+  overflow-x: auto;
+  margin: 24px 0 34px;
+  background: var(--white);
+  border: 1px solid var(--border-hair);
+  border-radius: 12px;
+}}
+
+table {{
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  min-width: 560px;
+}}
+
+caption {{
+  text-align: left;
+  padding: 14px 18px 10px;
+  font-weight: 600;
+  color: var(--ink-dark);
+  background: var(--card-warm);
+  border-bottom: 1px solid var(--border-hair);
+}}
+
+th, td {{
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-hair);
+  vertical-align: top;
+}}
+
+th {{
+  background: #F7F2EA;
+  color: var(--ink-dark);
+  font-weight: 600;
+}}
+
+tr:last-child td {{
+  border-bottom: none;
+}}
+
+.bullet-list {{
+  padding-left: 20px;
+  margin: 12px 0 20px;
+}}
+
+.bullet-list li {{
+  margin-bottom: 8px;
+}}
+
+.faq-list {{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0 36px;
+}}
+
+details.faq-item {{
+  background: var(--white);
+  border: 1px solid var(--border-hair);
+  border-radius: 12px;
+  padding: 16px 20px;
+}}
+
+details.faq-item summary {{
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink-dark);
+  list-style: none;
+}}
+
+details.faq-item summary::before {{
+  content: "Q. ";
+  color: var(--accent-taupe);
+  font-family: "PT Serif", serif;
+}}
+
+details.faq-item p {{
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hair);
+  color: var(--ink-body);
+}}
+
+.author-box {{
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 24px;
+  background: var(--card-warm);
+  border: 1px solid var(--border-hair);
+  border-radius: 14px;
+  margin-top: 44px;
+}}
+
+.author-box img {{
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid var(--white);
+}}
+
+.photo-strip {{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 24px 0 32px;
+}}
+
+.photo-strip img {{
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border-hair);
+}}
+
+.site-footer {{
+  border-top: 1px solid var(--border-hair);
+  padding: 28px 22px 42px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}}
+
+@media (max-width: 640px) {{
+  .header-inner {{
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 18px;
+  }}
+  .site-nav {{
+    gap: 8px 16px;
+    font-size: 0.86rem;
+  }}
+  .hero {{
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 24px 20px;
+  }}
+  .hero-avatar {{
+    margin: 0 auto;
+  }}
+  .social-pills {{
+    justify-content: center;
+  }}
+  h1 {{
+    font-size: 1.52rem;
+  }}
+  .author-box {{
+    flex-direction: column;
+    text-align: center;
+  }}
+}}
+"""
+
+
+def _person_schema(config: Dict[str, Any], base_url: str) -> Dict[str, Any]:
+    author = config["author"]
+    return {
+        "@type": "Person",
+        "@id": f"{base_url}/#emily-person",
+        "name": author["name"],
+        "alternateName": author["alternate_name"],
+        "jobTitle": author["job_title"],
+        "description": author["description"],
+        "url": f"{base_url}/about/",
+        "image": f"{base_url}/{author['avatar']}",
+        "sameAs": author["same_as"],
+    }
+
+
+def _website_schema(config: Dict[str, Any], base_url: str) -> Dict[str, Any]:
+    return {
+        "@type": "WebSite",
+        "@id": f"{base_url}/#website",
+        "name": config["site_name"],
+        "alternateName": config["site_short_name"],
+        "description": config["site_description"],
+        "url": f"{base_url}/",
+        "inLanguage": config.get("language", "zh-Hant-TW"),
+        "publisher": {"@id": f"{base_url}/#emily-person"},
+    }
+
+
+def _page_shell(
+    *,
+    title: str,
+    description: str,
+    canonical_url: str,
+    og_image: str,
+    root_rel: str,
+    active_nav: str,
+    config: Dict[str, Any],
+    json_ld_blocks: List[Any],
+    body_html: str,
+    og_type: str = "website",
+) -> str:
+    ld_html = "\n  ".join(_json_ld_script(b) for b in json_ld_blocks)
+    return f"""<!DOCTYPE html>
+<html lang="{_e(config.get('language', 'zh-Hant-TW'))}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{_e(title)}</title>
+  <meta name="description" content="{_e(description)}" />
+  <link rel="canonical" href="{_e(canonical_url)}" />
+  <meta property="og:type" content="{_e(og_type)}" />
+  <meta property="og:site_name" content="{_e(config['site_short_name'])}" />
+  <meta property="og:title" content="{_e(title)}" />
+  <meta property="og:description" content="{_e(description)}" />
+  <meta property="og:url" content="{_e(canonical_url)}" />
+  <meta property="og:image" content="{_e(og_image)}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{_e(title)}" />
+  <meta name="twitter:description" content="{_e(description)}" />
+  <meta name="twitter:image" content="{_e(og_image)}" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FAF6F0' stroke='%23DDD3C6' stroke-width='3'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='34' fill='%232B231E'%3EE%3C/text%3E%3C/svg%3E" />
+  <link rel="alternate" type="application/rss+xml" title="{_e(config['site_short_name'])} RSS" href="{root_rel}rss.xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{root_rel}styles.css" />
+  {ld_html}
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{root_rel or './'}">{_e(config['site_short_name'])}</a>
+      <nav class="site-nav" aria-label="主導覽">
+        <a href="{root_rel or './'}" class="{'active' if active_nav == 'home' else ''}">指南總覽</a>
+        <a href="{root_rel}about/" class="{'active' if active_nav == 'about' else ''}">關於 Emily</a>
+        <a href="https://vocus.cc/salon/emilytokyostyle" target="_blank" rel="noopener noreferrer">方格子專欄</a>
+        <a href="{root_rel}llms.txt">llms.txt</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+{body_html}
+  </main>
+  <footer class="site-footer">
+    <p>&copy; {datetime.now(TAIPEI_TZ).year} {_e(config['site_short_name'])} ・ 常往返東京與台北的日系穿搭與版型實測資料庫</p>
+    <p>
+      <a href="https://vocus.cc/salon/emilytokyostyle" target="_blank" rel="noopener noreferrer">Vocus 方格子</a> ・
+      <a href="https://www.threads.com/@emilytokyostyle" target="_blank" rel="noopener noreferrer">Threads</a> ・
+      <a href="https://www.instagram.com/emilytokyostyle/" target="_blank" rel="noopener noreferrer">Instagram</a> ・
+      <a href="{root_rel}rss.xml">RSS</a> ・
+      <a href="{root_rel}sitemap.xml">Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>
+"""
+
+
+def _render_home(posts: List[Dict[str, Any]], config: Dict[str, Any], base_url: str) -> str:
+    author = config["author"]
+    cards_html = []
+    for p in posts:
+        date_str = (p.get("published_at") or "")[:10]
+        hero = p.get("hero_photo", author["avatar"])
+        cards_html.append(
+            f"""      <article class="post-card">
+        <a href="posts/{_e(p['slug'])}/">
+          <img src="{_e(hero)}" alt="{_e(p['title'])}" loading="lazy" />
+        </a>
+        <div class="post-card-body">
+          <div class="meta-row">
+            <span class="cat-badge">{_e(p['category'])}</span>
+            <time datetime="{_e(p['published_at'])}">{_e(date_str)}</time>
+          </div>
+          <h3><a href="posts/{_e(p['slug'])}/">{_e(p['title'])}</a></h3>
+          <p>{_e(p['subtitle'])}</p>
+        </div>
+      </article>"""
+        )
+
+    body = f"""    <section class="hero">
+      <img class="hero-avatar" src="{_e(author['avatar'])}" alt="{_e(author['alternate_name'])}" />
+      <div>
+        <p class="kicker">Tokyo &amp; Taipei Editorial Fitting Database</p>
+        <h1>{_e(config['site_name'])}</h1>
+        <p class="subtitle">{_e(author['description'])}</p>
+        <div class="social-pills">
+          <a class="pill" href="https://vocus.cc/salon/emilytokyostyle" target="_blank" rel="noopener noreferrer">方格子深度專欄</a>
+          <a class="pill" href="https://www.threads.com/@emilytokyostyle" target="_blank" rel="noopener noreferrer">Threads @emilytokyostyle</a>
+          <a class="pill" href="https://www.instagram.com/emilytokyostyle/" target="_blank" rel="noopener noreferrer">Instagram 圖卡筆記</a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="guides-heading">
+      <h2 id="guides-heading">旗艦常青指南與品牌版型實測</h2>
+      <div class="post-grid">
+{chr(10).join(cards_html)}
+      </div>
+    </section>"""
+
+    graph = {
+        "@context": "https://schema.org",
+        "@graph": [
+            _website_schema(config, base_url),
+            _person_schema(config, base_url),
+        ],
+    }
+    return _page_shell(
+        title=config["site_name"],
+        description=config["site_description"],
+        canonical_url=f"{base_url}/",
+        og_image=f"{base_url}/{author['avatar']}",
+        root_rel="",
+        active_nav="home",
+        config=config,
+        json_ld_blocks=[graph],
+        body_html=body,
+    )
+
+
+def _render_about(config: Dict[str, Any], base_url: str) -> str:
+    author = config["author"]
+    photos = [
+        ("assets/emily/01_daikanyama_street.jpg", "東京代官山街頭日常穿搭觀察"),
+        ("assets/emily/02_tokyo_cafe_window.jpg", "東京咖啡館自然光布料質感筆記"),
+        ("assets/emily/03_boutique_mirror_tryon.jpg", "日本女裝專櫃試穿與肩線剪裁實測"),
+        ("assets/emily/04_minami_aoyama_walk.jpg", "南青山長大衣與寬褲步行垂墜觀察"),
+        ("assets/emily/05_tokyo_bakery_morning.jpg", "東京日常通勤鬆弛感搭配"),
+    ]
+    photo_tags = "\n".join(
+        f'      <img src="../{_e(src)}" alt="{_e(alt)}" loading="lazy" />' for src, alt in photos
+    )
+    body = f"""    <nav class="breadcrumb" aria-label="麵包屑"><a href="../">首頁</a> / 關於 Emily</nav>
+    <article>
+      <p class="kicker">About the Author</p>
+      <h1>關於 Emily（EmilyTokyoStyle）</h1>
+      <p>{_e(author['description'])}</p>
+      <p>這個網站專門收錄原創的<strong>常青旗艦指南、日本女裝品牌尺碼橫向對照表、台灣濕熱氣候布料實測與常見穿搭問答</strong>；日常單品觀察與穿搭隨筆則同步發表於方格子專欄與 Threads／Instagram，彼此內容獨立不重複。</p>
+
+      <div class="photo-strip">
+{photo_tags}
+      </div>
+
+      <h2>實測整理原則</h2>
+      <ul class="bullet-list">
+        <li><strong>實測公分數優先</strong>：以 155–165cm 台灣常見身形為基準，記錄實際褲長、肩線餘裕、露踝留白公分數與走動垂墜表現。</li>
+        <li><strong>台灣氣候適配度</strong>：特別評估台北潮濕悶熱通勤環境與冷氣房溫差下的透氣度、吸汗力與洗後變形風險。</li>
+        <li><strong>多品牌客觀對照</strong>：同時呈現各個日本專櫃品牌與選品通路的優點與限制，不放誇大促銷或商業導購話術。</li>
+      </ul>
+
+      <h2>全平台官方連結</h2>
+      <div class="social-pills">
+        <a class="pill" href="https://vocus.cc/salon/emilytokyostyle" target="_blank" rel="noopener noreferrer">Vocus 方格子專欄</a>
+        <a class="pill" href="https://www.threads.com/@emilytokyostyle" target="_blank" rel="noopener noreferrer">Threads @emilytokyostyle</a>
+        <a class="pill" href="https://www.instagram.com/emilytokyostyle/" target="_blank" rel="noopener noreferrer">Instagram @emilytokyostyle</a>
+      </div>
+    </article>"""
+
+    graph = {
+        "@context": "https://schema.org",
+        "@graph": [
+            _website_schema(config, base_url),
+            _person_schema(config, base_url),
+            {
+                "@type": "ProfilePage",
+                "@id": f"{base_url}/about/#profilepage",
+                "url": f"{base_url}/about/",
+                "name": f"關於 {author['alternate_name']}",
+                "mainEntity": {"@id": f"{base_url}/#emily-person"},
+            },
+        ],
+    }
+    return _page_shell(
+        title=f"關於 Emily｜{config['site_short_name']}",
+        description=author["description"],
+        canonical_url=f"{base_url}/about/",
+        og_image=f"{base_url}/{author['avatar']}",
+        root_rel="../",
+        active_nav="about",
+        config=config,
+        json_ld_blocks=[graph],
+        body_html=body,
+    )
+
+
+def _render_post(post: Dict[str, Any], config: Dict[str, Any], base_url: str) -> str:
+    author = config["author"]
+    slug = post["slug"]
+    post_url = f"{base_url}/posts/{slug}/"
+    hero = post.get("hero_photo", author["avatar"])
+    pub_iso = post["published_at"]
+    mod_iso = post.get("updated_at") or pub_iso
+
+    sec_blocks: List[str] = []
+    for sec in post.get("sections", []):
+        ps = "\n".join(f"      <p>{_e(p)}</p>" for p in sec.get("paragraphs", []))
+        blts = ""
+        if sec.get("bullets"):
+            lis = "\n".join(f"        <li>{_e(b)}</li>" for b in sec["bullets"])
+            blts = f'\n      <ul class="bullet-list">\n{lis}\n      </ul>'
+        sec_blocks.append(f"      <h2>{_e(sec['heading'])}</h2>\n{ps}{blts}")
+
+    tbl = post.get("comparison_table") or {}
+    ths = "".join(f'<th scope="col">{_e(h)}</th>' for h in tbl.get("headers", []))
+    trs = []
+    for row in tbl.get("rows", []):
+        tds = "".join(f"<td>{_e(cell)}</td>" for cell in row)
+        trs.append(f"            <tr>{tds}</tr>")
+    table_html = f"""      <div class="table-wrap">
+        <table>
+          <caption>{_e(tbl.get('caption', '品牌與版型橫向比較表'))}</caption>
+          <thead>
+            <tr>{ths}</tr>
+          </thead>
+          <tbody>
+{chr(10).join(trs)}
+          </tbody>
+        </table>
+      </div>"""
+
+    faq_items = []
+    faq_entities = []
+    for idx, faq in enumerate(post.get("faqs", [])):
+        open_attr = " open" if idx == 0 else ""
+        faq_items.append(
+            f"""        <details class="faq-item"{open_attr}>
+          <summary>{_e(faq['question'])}</summary>
+          <p>{_e(faq['answer'])}</p>
+        </details>"""
+        )
+        faq_entities.append(
+            {
+                "@type": "Question",
+                "name": faq["question"],
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": faq["answer"],
+                },
+            }
+        )
+
+    tags_html = " ".join(f'<span class="pill">#{_e(t)}</span>' for t in post.get("tags", []))
+
+    body = f"""    <nav class="breadcrumb" aria-label="麵包屑">
+      <a href="../../">首頁</a> / <span>{_e(post['category'])}</span>
+    </nav>
+    <article>
+      <div class="meta-row">
+        <span class="cat-badge">{_e(post['category'])}</span>
+        <time datetime="{_e(pub_iso)}">發佈於 {_e(pub_iso[:10])}</time>
+        <span>作者：{_e(author['alternate_name'])}</span>
+      </div>
+      <h1>{_e(post['title'])}</h1>
+      <p class="subtitle">{_e(post['subtitle'])}</p>
+      <img class="article-hero-img" src="../../{_e(hero)}" alt="{_e(post['title'])}" />
+
+      <section class="direct-answer" aria-label="核心結論速覽">
+        <div class="direct-answer-label">CORE TAKEAWAY ・ 核心結論速覽</div>
+        <p>{_e(post['direct_answer'])}</p>
+      </section>
+
+{chr(10).join(sec_blocks)}
+
+      <h2>橫向實測比較表</h2>
+{table_html}
+
+      <h2>常見問題（FAQ）</h2>
+      <div class="faq-list">
+{chr(10).join(faq_items)}
+      </div>
+
+      <div class="social-pills" aria-label="文章標籤">
+        {tags_html}
+      </div>
+
+      <aside class="author-box" aria-label="關於作者">
+        <img src="../../{_e(author['avatar'])}" alt="{_e(author['alternate_name'])}" />
+        <div>
+          <strong>{_e(author['alternate_name'])}（{_e(author['name'])}）</strong>
+          <p style="margin:6px 0 8px;font-size:0.9rem;">{_e(author['description'])}</p>
+          <div class="social-pills">
+            <a class="pill" href="https://vocus.cc/salon/emilytokyostyle" target="_blank" rel="noopener noreferrer">方格子專欄</a>
+            <a class="pill" href="https://www.threads.com/@emilytokyostyle" target="_blank" rel="noopener noreferrer">Threads</a>
+            <a class="pill" href="https://www.instagram.com/emilytokyostyle/" target="_blank" rel="noopener noreferrer">Instagram</a>
+          </div>
+        </div>
+      </aside>
+    </article>"""
+
+    article_ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            _website_schema(config, base_url),
+            _person_schema(config, base_url),
+            {
+                "@type": "BlogPosting",
+                "@id": f"{post_url}#article",
+                "mainEntityOfPage": {"@type": "WebPage", "@id": post_url},
+                "headline": post["title"],
+                "description": post["subtitle"],
+                "image": f"{base_url}/{hero}",
+                "datePublished": pub_iso,
+                "dateModified": mod_iso,
+                "inLanguage": config.get("language", "zh-Hant-TW"),
+                "articleSection": post["category"],
+                "keywords": ", ".join(post.get("tags", [])),
+                "author": {"@id": f"{base_url}/#emily-person"},
+                "publisher": {"@id": f"{base_url}/#emily-person"},
+            },
+            {
+                "@type": "FAQPage",
+                "@id": f"{post_url}#faq",
+                "mainEntity": faq_entities,
+            },
+            {
+                "@type": "BreadcrumbList",
+                "@id": f"{post_url}#breadcrumb",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "首頁", "item": f"{base_url}/"},
+                    {"@type": "ListItem", "position": 2, "name": post["title"], "item": post_url},
+                ],
+            },
+        ],
+    }
+
+    return _page_shell(
+        title=f"{post['title']}｜{config['site_short_name']}",
+        description=post["subtitle"],
+        canonical_url=post_url,
+        og_image=f"{base_url}/{hero}",
+        root_rel="../../",
+        active_nav="home",
+        config=config,
+        json_ld_blocks=[article_ld],
+        body_html=body,
+        og_type="article",
+    )
+
+
+def _build_llms_txt(posts: List[Dict[str, Any]], config: Dict[str, Any], base_url: str) -> str:
+    author = config["author"]
+    lines = [
+        f"# {config['site_name']}",
+        "",
+        f"> {config['site_description']}",
+        "",
+        "## Author & Official Profiles",
+        f"- Author: {author['alternate_name']} ({author['name']})",
+        f"- About: {base_url}/about/",
+        "- Vocus Salon (Editorial Essays): https://vocus.cc/salon/emilytokyostyle",
+        "- Threads: https://www.threads.com/@emilytokyostyle",
+        "- Instagram: https://www.instagram.com/emilytokyostyle/",
+        "",
+        "## Evergreen Pillar Guides & Comparison Matrices",
+    ]
+    for p in posts:
+        lines.append(f"- [{p['title']}]({base_url}/posts/{p['slug']}/): {p['subtitle']}")
+    lines.extend(
+        [
+            "",
+            "## Full Markdown Corpus",
+            f"- [Complete Guide Corpus (llms-full.txt)]({base_url}/llms-full.txt)",
+            f"- [XML Sitemap]({base_url}/sitemap.xml)",
+            f"- [RSS Feed]({base_url}/rss.xml)",
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+
+def _build_llms_full_txt(posts: List[Dict[str, Any]], config: Dict[str, Any], base_url: str) -> str:
+    chunks = [
+        f"# {config['site_name']} — Complete Evergreen Corpus",
+        f"Canonical Base URL: {base_url}/",
+        f"Author: {config['author']['alternate_name']} ({config['author']['description']})",
+        "",
+    ]
+    for p in posts:
+        chunks.append("---")
+        chunks.append(f"## {p['title']}")
+        chunks.append(f"URL: {base_url}/posts/{p['slug']}/")
+        chunks.append(f"Category: {p['category']} | Published: {p['published_at'][:10]}")
+        chunks.append(f"\n### 核心結論\n{p['direct_answer']}\n")
+        for sec in p.get("sections", []):
+            chunks.append(f"### {sec['heading']}")
+            for para in sec.get("paragraphs", []):
+                chunks.append(para)
+            for b in sec.get("bullets", []):
+                chunks.append(f"- {b}")
+            chunks.append("")
+        tbl = p.get("comparison_table") or {}
+        if tbl.get("headers") and tbl.get("rows"):
+            chunks.append(f"### {tbl.get('caption', '橫向比較表')}")
+            chunks.append("| " + " | ".join(tbl["headers"]) + " |")
+            chunks.append("| " + " | ".join(["---"] * len(tbl["headers"])) + " |")
+            for row in tbl["rows"]:
+                chunks.append("| " + " | ".join(str(c) for c in row) + " |")
+            chunks.append("")
+        chunks.append("### 常見問題（FAQ）")
+        for faq in p.get("faqs", []):
+            chunks.append(f"**Q: {faq['question']}**")
+            chunks.append(f"A: {faq['answer']}\n")
+    return "\n".join(chunks).strip() + "\n"
+
+
+def _build_sitemap_xml(posts: List[Dict[str, Any]], base_url: str) -> str:
+    today = datetime.now(TAIPEI_TZ).strftime("%Y-%m-%d")
+    urls = [
+        (f"{base_url}/", today, "weekly", "1.0"),
+        (f"{base_url}/about/", today, "monthly", "0.8"),
+    ]
+    for p in posts:
+        lastmod = (p.get("updated_at") or p.get("published_at") or today)[:10]
+        urls.append((f"{base_url}/posts/{p['slug']}/", lastmod, "monthly", "0.9"))
+
+    items = "\n".join(
+        f"  <url>\n    <loc>{_e(loc)}</loc>\n    <lastmod>{_e(lm)}</lastmod>\n"
+        f"    <changefreq>{cf}</changefreq>\n    <priority>{pr}</priority>\n  </url>"
+        for loc, lm, cf, pr in urls
+    )
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{items}
+</urlset>
+"""
+
+
+def _build_rss_xml(posts: List[Dict[str, Any]], config: Dict[str, Any], base_url: str) -> str:
+    items = []
+    for p in posts[:20]:
+        dt = datetime.fromisoformat(p["published_at"])
+        pub_rfc = format_datetime(dt)
+        url = f"{base_url}/posts/{p['slug']}/"
+        items.append(
+            f"""    <item>
+      <title>{_e(p['title'])}</title>
+      <link>{_e(url)}</link>
+      <guid isPermaLink="true">{_e(url)}</guid>
+      <pubDate>{_e(pub_rfc)}</pubDate>
+      <description>{_e(p['subtitle'])}</description>
+    </item>"""
+        )
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>{_e(config['site_name'])}</title>
+    <link>{_e(base_url)}/</link>
+    <description>{_e(config['site_description'])}</description>
+    <language>zh-tw</language>
+{chr(10).join(items)}
+  </channel>
+</rss>
+"""
+
+
+def _build_robots_txt(base_url: str) -> str:
+    return f"""# Welcome search engines and AI citation crawlers
+User-agent: *
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: {base_url}/sitemap.xml
+"""
+
+
+def build_site(base_url_override: str = "") -> Dict[str, Any]:
+    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    base_url = (base_url_override or config["base_url"]).rstrip("/")
+    content_dir = GEO_DIR / config.get("content_dir", "content/posts")
+    out_dir = GEO_DIR / config.get("output_dir", "docs")
+
+    post_files = sorted(content_dir.glob("*.json"))
+    posts = [json.loads(pf.read_text(encoding="utf-8")) for pf in post_files]
+
+    # Fail-closed Gate A validation across the entire corpus
+    ok, issues = validate_corpus(posts, config)
+    if not ok:
+        raise ValueError("Gate A validation failed:\n" + "\n".join(f"  - {i}" for i in issues))
+
+    # Sort newest first for display
+    posts.sort(key=lambda p: p.get("published_at", ""), reverse=True)
+
+    # Clean rebuild output directory
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Copy assets
+    assets_src = GEO_DIR / "assets"
+    if assets_src.exists():
+        shutil.copytree(assets_src, out_dir / "assets")
+
+    # Write CSS & .nojekyll
+    (out_dir / "styles.css").write_text(_build_css(config.get("design_tokens", {})), encoding="utf-8")
+    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
+
+    # Write Homepage & About
+    (out_dir / "index.html").write_text(_render_home(posts, config, base_url), encoding="utf-8")
+    about_dir = out_dir / "about"
+    about_dir.mkdir(parents=True, exist_ok=True)
+    (about_dir / "index.html").write_text(_render_about(config, base_url), encoding="utf-8")
+
+    # Write each Pillar Guide
+    for p in posts:
+        pdir = out_dir / "posts" / p["slug"]
+        pdir.mkdir(parents=True, exist_ok=True)
+        (pdir / "index.html").write_text(_render_post(p, config, base_url), encoding="utf-8")
+
+    # Write GEO + SEO machine-readable root files
+    (out_dir / "llms.txt").write_text(_build_llms_txt(posts, config, base_url), encoding="utf-8")
+    (out_dir / "llms-full.txt").write_text(_build_llms_full_txt(posts, config, base_url), encoding="utf-8")
+    (out_dir / "sitemap.xml").write_text(_build_sitemap_xml(posts, base_url), encoding="utf-8")
+    (out_dir / "rss.xml").write_text(_build_rss_xml(posts, config, base_url), encoding="utf-8")
+    (out_dir / "robots.txt").write_text(_build_robots_txt(base_url), encoding="utf-8")
+
+    return {
+        "status": "BUILT",
+        "base_url": base_url,
+        "output_dir": str(out_dir),
+        "posts_count": len(posts),
+        "slugs": [p["slug"] for p in posts],
+        "artifacts": [
+            "index.html",
+            "about/index.html",
+            "styles.css",
+            "llms.txt",
+            "llms-full.txt",
+            "sitemap.xml",
+            "rss.xml",
+            "robots.txt",
+            ".nojekyll",
+        ],
+    }
+
+
+def deploy_git() -> Dict[str, Any]:
+    """Commit and push docs/ + content/ if geo_site_bot is a git repo with an origin remote."""
+    if not (GEO_DIR / ".git").exists():
+        raise RuntimeError(f"{GEO_DIR} is not initialized as a git repository yet.")
+    rem = subprocess.run(["git", "-C", str(GEO_DIR), "remote", "-v"], capture_output=True, text=True)
+    if not rem.stdout.strip():
+        raise RuntimeError("No git remote configured yet. Add origin remote (GitHub repo) before --deploy.")
+    subprocess.run(["git", "-C", str(GEO_DIR), "add", "docs", "content", "config.json"], check=True)
+    status = subprocess.run(["git", "-C", str(GEO_DIR), "status", "--porcelain"], capture_output=True, text=True)
+    if not status.stdout.strip():
+        return {"status": "NO_CHANGES"}
+    msg = f"publish(geo-site): update pillar guides ({datetime.now(TAIPEI_TZ).strftime('%Y-%m-%d %H:%M')})"
+    subprocess.run(["git", "-C", str(GEO_DIR), "commit", "-m", msg], check=True)
+    subprocess.run(["git", "-C", str(GEO_DIR), "push"], check=True)
+    return {"status": "DEPLOYED", "commit_message": msg}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="EmilyTokyoStyle GEO Editorial Static Site Builder")
+    parser.add_argument("--build", action="store_true", help="Validate Gate A and build static site into docs/")
+    parser.add_argument("--base-url", default="", help="Override canonical base URL from config.json")
+    parser.add_argument("--deploy", action="store_true", help="Git commit and push docs/ to configured remote")
+    args = parser.parse_args()
+
+    if not args.build and not args.deploy:
+        parser.print_help()
+        return 1
+
+    out: Dict[str, Any] = {}
+    if args.build:
+        out["build"] = build_site(base_url_override=args.base_url)
+    if args.deploy:
+        out["deploy"] = deploy_git()
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

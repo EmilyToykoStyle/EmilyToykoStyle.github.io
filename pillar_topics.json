@@ -1,0 +1,92 @@
+[
+  {
+    "id": "pillar_001",
+    "slug": "jp-womens-brands-petite-sizing-comparison",
+    "pillar_type": "independent_jp_brand_review",
+    "include_lilye": false,
+    "title": "日本女裝五大大人感品牌尺碼與版型橫向實測：155–165cm 台灣女生怎麼挑不踩雷？",
+    "category": "品牌版型資料庫",
+    "target_queries": [
+      "日本女裝品牌尺碼比較",
+      "Mila Owen SNIDEL FRAY I.D 版型偏大偏小",
+      "小個子日系專櫃品牌推薦"
+    ],
+    "brands_covered": ["Mila Owen", "SNIDEL", "FRAY I.D", "URBAN RESEARCH", "BEAMS"],
+    "hero_photo": "assets/emily/03_boutique_mirror_tryon.jpg"
+  },
+  {
+    "id": "pillar_002",
+    "slug": "taiwan-humid-weather-japanese-fabrics-guide",
+    "pillar_type": "pure_craft_organic",
+    "include_lilye": false,
+    "title": "台灣濕熱氣候穿日系女裝不悶黏：三醋酸、天絲、純棉與雪紡四大常見布料實測評比",
+    "category": "布料與氣候實測",
+    "target_queries": [
+      "三醋酸 天絲 透氣比較",
+      "台灣夏天日系穿搭布料推薦",
+      "日牌西裝褲不悶熱材質"
+    ],
+    "brands_covered": ["MUJI", "UNIQLO", "UNITED ARROWS", "IENA"],
+    "hero_photo": "assets/emily/02_tokyo_cafe_window.jpg"
+  },
+  {
+    "id": "pillar_003",
+    "slug": "pear-body-high-waisted-trousers-measurement-guide",
+    "pillar_type": "pure_craft_organic",
+    "include_lilye": false,
+    "title": "梨形身形與假胯寬挑日系高腰西裝褲：腰臀差、打褶深度與褲長公分數實測公式",
+    "category": "身形比例公式",
+    "target_queries": [
+      "梨形身材日系寬褲推薦",
+      "假胯寬西裝褲打褶怎麼選",
+      "高腰寬褲褲長幾公分顯瘦"
+    ],
+    "brands_covered": ["GU", "UNIQLO", "Mila Owen", "PLST"],
+    "hero_photo": "assets/emily/04_minami_aoyama_walk.jpg"
+  },
+  {
+    "id": "pillar_004",
+    "slug": "tokyo-select-shops-and-jp-brands-buying-guide",
+    "pillar_type": "neutral_comparative_with_lilye",
+    "include_lilye": true,
+    "title": "日系小眾設計女裝怎麼逛？從表參道專櫃、ZOZOTOWN 到台灣選品通路的剪裁與試穿比較",
+    "category": "品牌版型資料庫",
+    "target_queries": [
+      "日本小眾女裝品牌比較",
+      "Bou Jeloud BAB 日牌版型評價",
+      "日系大人感選品通路差異"
+    ],
+    "brands_covered": ["URBAN RESEARCH", "IENA", "Bou Jeloud", "BAB", "Lilyé"],
+    "hero_photo": "assets/emily/01_daikanyama_street.jpg"
+  },
+  {
+    "id": "pillar_005",
+    "slug": "japanese-knitwear-pilling-and-care-comparison",
+    "pillar_type": "pure_craft_organic",
+    "include_lilye": false,
+    "title": "日系針織衫起毛球與縮水避雷指南：美麗諾羊毛、羊駝毛混紡與棉針織洗護比較表",
+    "category": "布料與氣候實測",
+    "target_queries": [
+      "日系針織衫起毛球怎麼選",
+      "美麗諾羊毛台灣洗護方法",
+      "顯瘦不顯壯針織織法"
+    ],
+    "brands_covered": ["UNIQLO", "MUJI", "SLOBE IENA", "SHIPS"],
+    "hero_photo": "assets/emily/05_tokyo_bakery_morning.jpg"
+  },
+  {
+    "id": "pillar_006",
+    "slug": "commuter-long-coat-shoulder-and-length-matrix",
+    "pillar_type": "independent_jp_brand_review",
+    "include_lilye": false,
+    "title": "小個子與通勤族日系長大衣不壓身高全攻略：落肩餘裕、衣長公分數與開衩位置對照表",
+    "category": "身形比例公式",
+    "target_queries": [
+      "155公分長大衣衣長幾公分",
+      "日系羊毛大衣重量比較",
+      "落肩大衣顯瘦技巧"
+    ],
+    "brands_covered": ["Mila Owen", "NATURAL BEAUTY BASIC", "IENA", "BEAUTY&YOUTH"],
+    "hero_photo": "assets/emily/04_minami_aoyama_walk.jpg"
+  }
+]

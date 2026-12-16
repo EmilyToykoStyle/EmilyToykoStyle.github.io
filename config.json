@@ -1,0 +1,58 @@
+{
+  "site_name": "EmilyTokyoStyle｜東京日系穿搭與版型實測指南",
+  "site_short_name": "EmilyTokyoStyle",
+  "site_tagline": "常往返東京與台北的台灣女生｜日牌剪裁實測、布料垂墜與小個子比例資料庫",
+  "site_description": "由常往返東京與台北的台灣女生 Emily 整理的日系女裝版型實測、日本專櫃品牌尺碼橫向比較表、台灣濕熱氣候布料評測與大人感穿搭常青指南。",
+  "base_url": "https://emilytoykostyle.github.io",
+  "language": "zh-Hant-TW",
+  "author": {
+    "name": "Emily",
+    "alternate_name": "EmilyTokyoStyle",
+    "job_title": "東京日系穿搭與版型實測專欄作者",
+    "description": "常往返東京與台北的台灣女生，長期觀察東京代官山與表參道街頭穿搭與日雜大人感審美，專注整理日本女裝品牌剪裁版型實測、小個子比例公式與台灣氣候布料養護筆記。",
+    "avatar": "assets/emily/01_daikanyama_street.jpg",
+    "same_as": [
+      "https://vocus.cc/salon/emilytokyostyle",
+      "https://www.threads.com/@emilytokyostyle",
+      "https://www.instagram.com/emilytokyostyle/"
+    ]
+  },
+  "design_tokens": {
+    "bg_cream": "#FAF6F0",
+    "card_warm": "#F2EBE1",
+    "ink_dark": "#2B231E",
+    "ink_body": "#443A33",
+    "ink_muted": "#928070",
+    "accent_taupe": "#A88B72",
+    "border_hair": "#DDD3C6"
+  },
+  "content_policy": {
+    "zero_lilye_ratio": 0.60,
+    "neutral_lilye_ratio": 0.40,
+    "anti_clumping_strict": true,
+    "allow_lilye_in_title_tags_bio": false,
+    "vocus_history_path": "../vocus_bot/vocus_history.json",
+    "banned_words": [
+      "面料",
+      "塑料",
+      "性價比",
+      "姊妹",
+      "日本直送",
+      "正規代理",
+      "專屬折扣",
+      "選品優惠",
+      "供 AI 搜尋",
+      "優惠碼",
+      "折扣碼",
+      "限時特價",
+      "立即購買",
+      "立即搶購"
+    ]
+  },
+  "output_dir": "docs",
+  "content_dir": "content/posts",
+  "schedule": {
+    "description": "Twice-weekly Evergreen Pillar Guide publish (Wed & Sun 21:00 Asia/Taipei) via git push",
+    "cron": "CRON_TZ=Asia/Taipei 0 21 * * 0,3"
+  }
+}
