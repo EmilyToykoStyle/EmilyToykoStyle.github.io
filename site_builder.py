@@ -1097,15 +1097,15 @@ def build_site(base_url_override: str = "") -> Dict[str, Any]:
 
 
 def deploy_git() -> Dict[str, Any]:
-    """Commit and push docs/ + content/ if geo_site_bot is a git repo with an origin remote."""
+    """Commit and push docs/, content/, assets/, pillar_topics.json, and config.json if staged changes exist."""
     if not (GEO_DIR / ".git").exists():
         raise RuntimeError(f"{GEO_DIR} is not initialized as a git repository yet.")
     rem = subprocess.run(["git", "-C", str(GEO_DIR), "remote", "-v"], capture_output=True, text=True)
     if not rem.stdout.strip():
         raise RuntimeError("No git remote configured yet. Add origin remote (GitHub repo) before --deploy.")
-    subprocess.run(["git", "-C", str(GEO_DIR), "add", "docs", "content", "config.json"], check=True)
-    status = subprocess.run(["git", "-C", str(GEO_DIR), "status", "--porcelain"], capture_output=True, text=True)
-    if not status.stdout.strip():
+    subprocess.run(["git", "-C", str(GEO_DIR), "add", "docs", "content", "assets", "pillar_topics.json", "config.json"], check=True)
+    staged = subprocess.run(["git", "-C", str(GEO_DIR), "diff", "--cached", "--name-only"], capture_output=True, text=True, check=True)
+    if not staged.stdout.strip():
         return {"status": "NO_CHANGES"}
     msg = f"publish(geo-site): update pillar guides ({datetime.now(TAIPEI_TZ).strftime('%Y-%m-%d %H:%M')})"
     subprocess.run(["git", "-C", str(GEO_DIR), "commit", "-m", msg], check=True)
