@@ -549,11 +549,17 @@ def _page_shell(
     og_type: str = "website",
 ) -> str:
     ld_html = "\n  ".join(_json_ld_script(b) for b in json_ld_blocks)
+    gsc_token = (config.get("google_site_verification") or "").strip()
+    gsc_meta = (
+        f'\n  <meta name="google-site-verification" content="{_e(gsc_token)}" />'
+        if gsc_token
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="{_e(config.get('language', 'zh-Hant-TW'))}">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />{gsc_meta}
   <title>{_e(title)}</title>
   <meta name="description" content="{_e(description)}" />
   <link rel="canonical" href="{_e(canonical_url)}" />
