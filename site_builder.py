@@ -257,9 +257,9 @@ h3 {{
 
 .post-card img {{
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
-  object-position: 50% 6%;
+  object-position: center;
   display: block;
 }}
 
@@ -317,9 +317,10 @@ h3 {{
 
 .article-hero-img {{
   width: 100%;
-  max-height: 540px;
+  aspect-ratio: 16 / 9;
+  max-height: 500px;
   object-fit: cover;
-  object-position: 50% 8%;
+  object-position: center;
   border-radius: 14px;
   border: 1px solid var(--border-hair);
   margin: 18px 0 28px;
@@ -452,16 +453,16 @@ details.faq-item p {{
 
 .photo-strip {{
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
   margin: 24px 0 32px;
 }}
 
 .photo-strip img {{
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--border-hair);
 }}
 
@@ -670,11 +671,8 @@ def _render_home(posts: List[Dict[str, Any]], config: Dict[str, Any], base_url: 
 def _render_about(config: Dict[str, Any], base_url: str) -> str:
     author = config["author"]
     photos = [
-        ("assets/emily/01_daikanyama_street.jpg", "東京代官山街頭日常穿搭觀察"),
-        ("assets/emily/02_tokyo_cafe_window.jpg", "東京咖啡館自然光布料質感筆記"),
-        ("assets/emily/03_boutique_mirror_tryon.jpg", "日本女裝專櫃試穿與肩線剪裁實測"),
-        ("assets/emily/04_minami_aoyama_walk.jpg", "南青山長大衣與寬褲步行垂墜觀察"),
-        ("assets/emily/05_tokyo_bakery_morning.jpg", "東京日常通勤鬆弛感搭配"),
+        ("assets/editorial/about_select_shop_rack.jpg", "東京代官山選物店木質衣架與大地色單品實拍"),
+        ("assets/editorial/about_tokyo_cafe_table.jpg", "東京街角咖啡館窗邊木桌、筆記本與燕麥色大衣實拍"),
     ]
     photo_tags = "\n".join(
         f'      <img src="../{_e(src)}" alt="{_e(alt)}" loading="lazy" />' for src, alt in photos

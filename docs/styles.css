@@ -201,9 +201,9 @@ h3 {
 
 .post-card img {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
-  object-position: 50% 6%;
+  object-position: center;
   display: block;
 }
 
@@ -261,9 +261,10 @@ h3 {
 
 .article-hero-img {
   width: 100%;
-  max-height: 540px;
+  aspect-ratio: 16 / 9;
+  max-height: 500px;
   object-fit: cover;
-  object-position: 50% 8%;
+  object-position: center;
   border-radius: 14px;
   border: 1px solid var(--border-hair);
   margin: 18px 0 28px;
@@ -396,16 +397,16 @@ details.faq-item p {
 
 .photo-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
   margin: 24px 0 32px;
 }
 
 .photo-strip img {
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--border-hair);
 }
 

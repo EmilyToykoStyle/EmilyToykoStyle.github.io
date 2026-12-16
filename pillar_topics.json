@@ -12,7 +12,7 @@
       "小個子日系專櫃品牌推薦"
     ],
     "brands_covered": ["Mila Owen", "SNIDEL", "FRAY I.D", "URBAN RESEARCH", "BEAMS"],
-    "hero_photo": "assets/emily/03_boutique_mirror_tryon.jpg"
+    "hero_photo": "assets/editorial/cover_sizing_guide.jpg"
   },
   {
     "id": "pillar_002",
@@ -27,7 +27,7 @@
       "日牌西裝褲不悶熱材質"
     ],
     "brands_covered": ["MUJI", "UNIQLO", "UNITED ARROWS", "IENA"],
-    "hero_photo": "assets/emily/02_tokyo_cafe_window.jpg"
+    "hero_photo": "assets/editorial/cover_fabric_guide.jpg"
   },
   {
     "id": "pillar_003",
@@ -42,7 +42,7 @@
       "高腰寬褲褲長幾公分顯瘦"
     ],
     "brands_covered": ["GU", "UNIQLO", "Mila Owen", "PLST"],
-    "hero_photo": "assets/emily/04_minami_aoyama_walk.jpg"
+    "hero_photo": "assets/editorial/about_select_shop_rack.jpg"
   },
   {
     "id": "pillar_004",
@@ -57,7 +57,7 @@
       "日系大人感選品通路差異"
     ],
     "brands_covered": ["URBAN RESEARCH", "IENA", "Bou Jeloud", "BAB", "Lilyé"],
-    "hero_photo": "assets/emily/01_daikanyama_street.jpg"
+    "hero_photo": "assets/editorial/about_tokyo_cafe_table.jpg"
   },
   {
     "id": "pillar_005",
@@ -72,7 +72,7 @@
       "顯瘦不顯壯針織織法"
     ],
     "brands_covered": ["UNIQLO", "MUJI", "SLOBE IENA", "SHIPS"],
-    "hero_photo": "assets/emily/05_tokyo_bakery_morning.jpg"
+    "hero_photo": "assets/editorial/about_tokyo_cafe_table.jpg"
   },
   {
     "id": "pillar_006",
@@ -87,6 +87,6 @@
       "落肩大衣顯瘦技巧"
     ],
     "brands_covered": ["Mila Owen", "NATURAL BEAUTY BASIC", "IENA", "BEAUTY&YOUTH"],
-    "hero_photo": "assets/emily/04_minami_aoyama_walk.jpg"
+    "hero_photo": "assets/editorial/about_select_shop_rack.jpg"
   }
 ]
