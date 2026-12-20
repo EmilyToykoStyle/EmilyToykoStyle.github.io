@@ -77,6 +77,24 @@ def plan_next() -> Dict[str, Any]:
         else "本篇為 100% 純乾貨／獨立多品牌評測，全文（標題、內文、表格、FAQ、標籤）嚴禁出現任何 Lilyé / @lilye_boutique_tokyo 字樣。"
     )
 
+    # Inject closed-loop Growth Brain live_policy_knobs & killed_patterns if present
+    brain_path = GEO_DIR.parent / "EMILY_GROWTH_BRAIN.json"
+    growth_guidance = ""
+    if brain_path.exists():
+        try:
+            brain = json.loads(brain_path.read_text(encoding="utf-8"))
+            knobs = brain.get("live_policy_knobs", {})
+            killed = brain.get("killed_patterns", [])
+            growth_guidance = (
+                f"\n【Growth Brain 閉環演化指令】"
+                f"當前優先切角=`{knobs.get('active_vocus_hook_archetype', '')}`，"
+                f"優先主題群=`{knobs.get('geo_site_priority_cluster', '')}`，"
+                f"嚴格零人臉封面=`{knobs.get('geo_site_zero_face_cover_strict', True)}`；"
+                f"已淘汰模式（嚴禁重犯）：{'; '.join(killed[:4])}。"
+            )
+        except Exception:
+            pass
+
     writing_brief = (
         f"為 EmilyTokyoStyle 自架 GEO 專欄站撰寫一篇原創常青旗艦指南，輸出為合法 JSON 並存至 "
         f"`/Users/chehunglee/Documents/Bot_v2/geo_site_bot/content/posts/{slug}.json`。\n"
@@ -92,6 +110,7 @@ def plan_next() -> Dict[str, Any]:
         f"3. `comparison_table`（`caption`, `headers` >= 4 欄, `rows` >= 4 列）\n"
         f"4. `faqs`（至少 3 題高搜尋意圖台灣繁中問答）\n"
         f"5. `tags`（4–6 個繁中標籤，不含 `#`）。"
+        f"{growth_guidance}"
     )
 
     cover_image_brief = (
