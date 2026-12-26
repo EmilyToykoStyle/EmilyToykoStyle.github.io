@@ -579,7 +579,15 @@ def _page_shell(
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{root_rel}styles.css" />
-  {ld_html}
+  {ld_html}{
+    f'{chr(10)}  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{{"token": "{_e(config.get("cloudflare_beacon_token", ""))}"}}\'></script>'
+    if config.get("cloudflare_beacon_token")
+    else ""
+  }{
+    f'{chr(10)}  <script data-goatcounter="https://{_e(config.get("goatcounter_code", ""))}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
+    if config.get("goatcounter_code")
+    else ""
+  }
 </head>
 <body>
   <header class="site-header">
@@ -587,9 +595,9 @@ def _page_shell(
       <a class="brand" href="{root_rel or './'}">{_e(config['site_short_name'])}</a>
       <nav class="site-nav" aria-label="主導覽">
         <a href="{root_rel or './'}" class="{'active' if active_nav == 'home' else ''}">指南總覽</a>
+        <a href="{root_rel}posts/jp-brand-sizing-matrix-taiwan-women/" class="{'active' if active_nav == 'tool' else ''}">尺碼速查工具</a>
         <a href="{root_rel}about/" class="{'active' if active_nav == 'about' else ''}">關於 Emily</a>
         <a href="https://vocus.cc/salon/emilytokyostyle" target="_blank" rel="noopener noreferrer">方格子專欄</a>
-        <a href="{root_rel}llms.txt">llms.txt</a>
       </nav>
     </div>
   </header>
@@ -603,7 +611,8 @@ def _page_shell(
       <a href="https://www.threads.com/@emilytokyostyle" target="_blank" rel="noopener noreferrer">Threads</a> ・
       <a href="https://www.instagram.com/emilytokyostyle/" target="_blank" rel="noopener noreferrer">Instagram</a> ・
       <a href="{root_rel}rss.xml">RSS</a> ・
-      <a href="{root_rel}sitemap.xml">Sitemap</a>
+      <a href="{root_rel}sitemap.xml">Sitemap</a> ・
+      <a href="{root_rel}llms.txt">llms.txt</a>
     </p>
   </footer>
 </body>
@@ -665,7 +674,7 @@ def _render_home(posts: List[Dict[str, Any]], config: Dict[str, Any], base_url: 
         title=config["site_name"],
         description=config["site_description"],
         canonical_url=f"{base_url}/",
-        og_image=f"{base_url}/{author['avatar']}",
+        og_image=f"{base_url}/assets/editorial/og_default_emily.jpg",
         root_rel="",
         active_nav="home",
         config=config,
@@ -727,7 +736,7 @@ def _render_about(config: Dict[str, Any], base_url: str) -> str:
         title=f"關於 Emily｜{config['site_short_name']}",
         description=author["description"],
         canonical_url=f"{base_url}/about/",
-        og_image=f"{base_url}/{author['avatar']}",
+        og_image=f"{base_url}/assets/editorial/og_default_emily.jpg",
         root_rel="../",
         active_nav="about",
         config=config,
@@ -736,7 +745,132 @@ def _render_about(config: Dict[str, Any], base_url: str) -> str:
     )
 
 
-def _render_post(post: Dict[str, Any], config: Dict[str, Any], base_url: str) -> str:
+def _load_related_vocus_articles(post: Dict[str, Any], limit: int = 2) -> List[Dict[str, str]]:
+    """Find topically related published Vocus articles from vocus_bot/vocus_history.json for bidirectional linking."""
+    import re
+    hist_path = GEO_DIR.parent / "vocus_bot" / "vocus_history.json"
+    if not hist_path.exists():
+        return []
+    try:
+        hist = json.loads(hist_path.read_text(encoding="utf-8"))
+        q_tokens = set(re.findall(r"[A-Za-z0-9]{2,}|[\u4e00-\u9fff]{2}", f"{post.get('title','')} {' '.join(post.get('tags') or [])}".lower()))
+        seen = set()
+        scored = []
+        for item in hist.get("articles", []):
+            if item.get("mode") != "PUBLISHED":
+                continue
+            url = (item.get("published_url") or "").strip()
+            title = (item.get("title") or "").strip()
+            if not url.startswith("https://vocus.cc/article/") or not title or url in seen:
+                continue
+            seen.add(url)
+            c_tokens = set(re.findall(r"[A-Za-z0-9]{2,}|[\u4e00-\u9fff]{2}", f"{title} {' '.join(item.get('tags') or [])}".lower()))
+            scored.append((len(q_tokens & c_tokens), item.get("timestamp") or "", {"title": title, "url": url}))
+        scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        return [s[2] for s in scored[:limit]]
+    except Exception:
+        return []
+
+
+def _render_sizing_calculator_widget() -> str:
+    """Self-contained zero-dependency vanilla JS 3-second interactive JP brand sizing calculator."""
+    return """      <section class="sizing-tool" aria-label="3 秒互動式日牌尺碼速查計算器" style="margin:28px 0 34px;padding:24px 26px;background:#F2EBE1;border:1px solid #DDD3C6;border-radius:16px;">
+        <div style="font-family:'PT Serif',serif;font-size:0.78rem;letter-spacing:0.14em;color:#A88B72;font-weight:700;margin-bottom:6px;">INTERACTIVE TOOL ・ 3 秒互動日牌尺碼速查器</div>
+        <h2 style="margin:0 0 14px;font-size:1.25rem;color:#2B231E;border:none;padding:0;">輸入身高、身形與品牌，立即算出建議尺碼與安全公分數</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px;">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:0.9rem;color:#443A33;">
+            <span>身高：<strong id="emily-h-val" style="color:#2B231E;">158 cm</strong></span>
+            <input id="emily-height" type="range" min="150" max="170" value="158" style="accent-color:#A88B72;cursor:pointer;" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:0.9rem;color:#443A33;">
+            <span>身形特徵</span>
+            <select id="emily-body" style="padding:8px 10px;border:1px solid #DDD3C6;border-radius:8px;background:#FAF6F0;color:#2B231E;font-family:inherit;font-size:0.92rem;">
+              <option value="standard">標準比例</option>
+              <option value="pear">梨形 / 假胯寬（在意臀腿）</option>
+              <option value="narrow">窄肩 / 骨架偏小</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:0.9rem;color:#443A33;">
+            <span>想挑的日本品牌</span>
+            <select id="emily-brand" style="padding:8px 10px;border:1px solid #DDD3C6;border-radius:8px;background:#FAF6F0;color:#2B231E;font-family:inherit;font-size:0.92rem;">
+              <option value="snidel">SNIDEL</option>
+              <option value="mila">Mila Owen</option>
+              <option value="lily">LILY BROWN</option>
+              <option value="ships">SHIPS</option>
+              <option value="ur">URBAN RESEARCH</option>
+              <option value="uniqlo">UNIQLO JP</option>
+              <option value="gu">GU JP</option>
+            </select>
+          </label>
+        </div>
+        <div id="emily-calc-out" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px;">
+          <div style="background:#FAF6F0;border:1px solid #DDD3C6;border-radius:12px;padding:12px 14px;">
+            <div style="font-size:0.76rem;color:#928070;">建議入手尺碼</div>
+            <div id="res-size" style="font-size:1.12rem;font-weight:700;color:#2B231E;margin-top:4px;">—</div>
+          </div>
+          <div style="background:#FAF6F0;border:1px solid #DDD3C6;border-radius:12px;padding:12px 14px;">
+            <div style="font-size:0.76rem;color:#928070;">西裝寬褲安全股下</div>
+            <div id="res-inseam" style="font-size:1.12rem;font-weight:700;color:#2B231E;margin-top:4px;">—</div>
+          </div>
+          <div style="background:#FAF6F0;border:1px solid #DDD3C6;border-radius:12px;padding:12px 14px;">
+            <div style="font-size:0.76rem;color:#928070;">長裙 / 洋裝安全總長</div>
+            <div id="res-skirt" style="font-size:1.12rem;font-weight:700;color:#2B231E;margin-top:4px;">—</div>
+          </div>
+        </div>
+        <p id="res-tip" style="margin:0;font-size:0.9rem;color:#443A33;background:#FAF6F0;border-left:3px solid #A88B72;padding:10px 14px;border-radius:0 8px 8px 0;"></p>
+        <script>
+        (function(){
+          var hEl = document.getElementById('emily-height');
+          var hVal = document.getElementById('emily-h-val');
+          var bEl = document.getElementById('emily-body');
+          var brEl = document.getElementById('emily-brand');
+          var rSize = document.getElementById('res-size');
+          var rInseam = document.getElementById('res-inseam');
+          var rSkirt = document.getElementById('res-skirt');
+          var rTip = document.getElementById('res-tip');
+          var brands = {
+            snidel: { petite: '00 號（155 以下）或 0 號', std: '0 號', tall: '1 號', pearBump: '1 號（依臀圍優先）', tip: 'SNIDEL 高腰收腰與臀圍剪裁偏合身，梨形或無彈性魚尾裙建議平量臀圍留足 8cm 餘裕。' },
+            mila: { petite: '0 號', std: '0 號', tall: '1 號', pearBump: '0 號（寬褲）或 1 號（合身裙）', tip: 'Mila Owen 都會微鬆版型容錯率高，0 號對 156–162cm 比例最平衡，淺色薄款留意內搭。' },
+            lily: { petite: '0 號', std: '0 號', tall: '1 號', pearBump: '1 號', tip: 'LILY BROWN 復古立體肩袖線條明顯，窄肩友善；若臀圍偏豐滿建議直上 1 號。' },
+            ships: { petite: '36 號', std: '36 號', tall: '38 號', pearBump: '36 號（寬鬆剪裁足夠）', tip: 'SHIPS 屬大人感日常微寬版型，臀腿餘裕充足、天然棉麻透氣，洗後建議簡單掛燙。' },
+            ur: { petite: '36 號（避開過長 Free）', std: '36 號 / Free', tall: '38 號 / Free', pearBump: '38 號（下身）', tip: 'URBAN RESEARCH 整體肩線友善，但 Free Size 上衣袖長偶爾略長，小個子建議反摺露手腕。' },
+            uniqlo: { petite: 'XS–S（選丈短め短版）', std: 'S–M（標準或丈短め）', tall: 'M–L（標準版）', pearBump: 'M（依臀圍，打褶寬褲友善）', tip: 'UNIQLO 日本官網多數寬褲皆有「丈短め（短版）」選項，158cm 以下免改褲長超省事。' },
+            gu: { petite: 'XS–S（務必選丈短め）', std: 'S–M（標準略長）', tall: 'M–L（標準版）', pearBump: 'M（腰圍略鬆、腿圍寬裕）', tip: 'GU 日本標準落地褲偏長（約 72cm），160cm 以下配平底鞋強烈建議鎖定丈短め版本。' }
+          };
+          function calc(){
+            var h = parseInt(hEl.value, 10);
+            hVal.textContent = h + ' cm';
+            var body = bEl.value;
+            var br = brands[brEl.value];
+            var sizeTxt = h <= 156 ? br.petite : (h <= 163 ? br.std : br.tall);
+            if (body === 'pear') sizeTxt = br.pearBump;
+            var inLow = Math.round(h * 0.405);
+            var inHigh = inLow + 3;
+            var skLow = Math.round(h * 0.515);
+            var skHigh = skLow + 5;
+            var drHigh = Math.round(h * 0.755);
+            var extra = body === 'narrow' ? '｜窄肩提醒：上衣總肩寬建議控在 36–46cm 內，避免落肩滑到上臂中段。'
+                      : (body === 'pear' ? '｜梨形提醒：下身優先看「股上 31–33cm」＋「渡り幅 ≥ 31cm」的打褶垂墜版型。' : '');
+            rSize.textContent = sizeTxt;
+            rInseam.textContent = inLow + ' – ' + inHigh + ' cm';
+            rSkirt.textContent = '裙 ' + skLow + '–' + skHigh + ' / 洋裝 ≤ ' + drHigh + ' cm';
+            rTip.textContent = br.tip + extra;
+          }
+          hEl.addEventListener('input', calc);
+          bEl.addEventListener('change', calc);
+          brEl.addEventListener('change', calc);
+          calc();
+        })();
+        </script>
+      </section>"""
+
+
+def _render_post(
+    post: Dict[str, Any],
+    config: Dict[str, Any],
+    base_url: str,
+    all_posts: List[Dict[str, Any]] = (),
+) -> str:
     author = config["author"]
     slug = post["slug"]
     post_url = f"{base_url}/posts/{slug}/"
@@ -811,7 +945,7 @@ def _render_post(post: Dict[str, Any], config: Dict[str, Any], base_url: str) ->
         <div class="direct-answer-label">CORE TAKEAWAY ・ 核心結論速覽</div>
         <p>{_e(post['direct_answer'])}</p>
       </section>
-
+{(_render_sizing_calculator_widget() + chr(10)) if slug == "jp-brand-sizing-matrix-taiwan-women" else ""}
 {chr(10).join(sec_blocks)}
 
       <h2>橫向實測比較表</h2>
@@ -825,6 +959,21 @@ def _render_post(post: Dict[str, Any], config: Dict[str, Any], base_url: str) ->
       <div class="social-pills" aria-label="文章標籤">
         {tags_html}
       </div>
+
+      {"".join([
+          '<section class="direct-answer" aria-label="延伸閱讀" style="margin-top:28px;">'
+          '<div class="direct-answer-label">RELATED READING ・ 延伸閱讀與方格子實測筆記</div>'
+          '<ul class="bullet-list" style="margin:8px 0 0;">'
+          + "".join(
+              f'<li><a href="../{_e(op["slug"])}/">{_e(op["title"])}</a></li>'
+              for op in [p for p in all_posts if p.get("slug") != slug][:2]
+          )
+          + "".join(
+              f'<li><a href="{_e(va["url"])}" target="_blank" rel="noopener noreferrer">{_e(va["title"])}（方格子實測）</a></li>'
+              for va in _load_related_vocus_articles(post, limit=2)
+          )
+          + '</ul></section>'
+      ]) if (len(all_posts) > 1 or _load_related_vocus_articles(post, limit=2)) else ""}
 
       <aside class="author-box" aria-label="關於作者">
         <img src="../../{_e(author['avatar'])}" alt="{_e(author['alternate_name'])}" />
@@ -851,12 +1000,17 @@ def _render_post(post: Dict[str, Any], config: Dict[str, Any], base_url: str) ->
                 "mainEntityOfPage": {"@type": "WebPage", "@id": post_url},
                 "headline": post["title"],
                 "description": post["subtitle"],
+                "abstract": post["direct_answer"],
                 "image": f"{base_url}/{hero}",
                 "datePublished": pub_iso,
                 "dateModified": mod_iso,
                 "inLanguage": config.get("language", "zh-Hant-TW"),
                 "articleSection": post["category"],
                 "keywords": ", ".join(post.get("tags", [])),
+                "speakable": {
+                    "@type": "SpeakableSpecification",
+                    "cssSelector": ["h1", ".direct-answer"],
+                },
                 "author": {"@id": f"{base_url}/#emily-person"},
                 "publisher": {"@id": f"{base_url}/#emily-person"},
             },
@@ -882,7 +1036,7 @@ def _render_post(post: Dict[str, Any], config: Dict[str, Any], base_url: str) ->
         canonical_url=post_url,
         og_image=f"{base_url}/{hero}",
         root_rel="../../",
-        active_nav="home",
+        active_nav="tool" if slug == "jp-brand-sizing-matrix-taiwan-women" else "home",
         config=config,
         json_ld_blocks=[article_ld],
         body_html=body,
@@ -1073,7 +1227,7 @@ def build_site(base_url_override: str = "") -> Dict[str, Any]:
     for p in posts:
         pdir = out_dir / "posts" / p["slug"]
         pdir.mkdir(parents=True, exist_ok=True)
-        (pdir / "index.html").write_text(_render_post(p, config, base_url), encoding="utf-8")
+        (pdir / "index.html").write_text(_render_post(p, config, base_url, all_posts=posts), encoding="utf-8")
 
     # Write GEO + SEO machine-readable root files
     (out_dir / "llms.txt").write_text(_build_llms_txt(posts, config, base_url), encoding="utf-8")
