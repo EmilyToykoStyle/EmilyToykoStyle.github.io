@@ -1,0 +1,66 @@
+{
+  "brand_queries": [
+    "\"emilytokyostyle\" OR \"EmilyTokyoStyle\"",
+    "EmilyTokyoStyle 日系穿搭",
+    "\"emilytokyostyle\" 尺碼 OR \"Lilyé Boutique TOKYO\""
+  ],
+  "non_branded_queries": [
+    {
+      "id": "nb_sizing_matrix",
+      "query": "日牌尺碼對照表 台灣女生",
+      "target_slug": "jp-brand-sizing-matrix-taiwan-women",
+      "priority": "high"
+    },
+    {
+      "id": "nb_mash_sizing",
+      "query": "Mila Owen SNIDEL 尺碼 版型 差別 實測",
+      "target_slug": "mila-owen-vs-snidel-vs-fray-id-sizing-guide",
+      "priority": "high"
+    },
+    {
+      "id": "nb_155_wide_pants",
+      "query": "155cm 小個子 日系穿搭 寬褲 褲長 對照",
+      "target_slug": "petite-155cm-jp-wide-pants-length-guide",
+      "priority": "high"
+    },
+    {
+      "id": "nb_pear_trousers",
+      "query": "梨形身材 日系 高腰西裝褲 推薦 版型",
+      "target_slug": "pear-body-high-waisted-trousers-measurement-guide",
+      "priority": "high"
+    },
+    {
+      "id": "nb_taiwan_humid_linen",
+      "query": "台灣 濕熱 日系 亞麻 透膚 襯衫 推薦",
+      "target_slug": "taiwan-humid-weather-japanese-fabrics-guide",
+      "priority": "high"
+    },
+    {
+      "id": "nb_knitwear_pilling",
+      "query": "日系 針織衫 起毛球 美麗諾羊毛 洗護 比較",
+      "target_slug": "japanese-knitwear-pilling-and-care-comparison",
+      "priority": "medium"
+    },
+    {
+      "id": "nb_petite_long_coat",
+      "query": "155cm 小個子 日系 長大衣 衣長 公分 推薦",
+      "target_slug": "commuter-long-coat-shoulder-and-length-matrix",
+      "priority": "medium"
+    },
+    {
+      "id": "nb_jp_size_36_38",
+      "query": "日本女裝 36 38 號 換算 台灣 尺碼",
+      "target_slug": "jp-brand-sizing-matrix-taiwan-women",
+      "priority": "medium"
+    }
+  ],
+  "core_health_urls": [
+    "https://emilytoykostyle.github.io/",
+    "https://emilytoykostyle.github.io/sitemap.xml",
+    "https://emilytoykostyle.github.io/llms.txt",
+    "https://emilytoykostyle.github.io/llms-full.txt",
+    "https://emilytoykostyle.github.io/posts/jp-brand-sizing-matrix-taiwan-women/",
+    "https://emilytoykostyle.github.io/posts/mila-owen-vs-snidel-vs-fray-id-sizing-guide/",
+    "https://emilytoykostyle.github.io/posts/petite-155cm-jp-wide-pants-length-guide/"
+  ]
+}

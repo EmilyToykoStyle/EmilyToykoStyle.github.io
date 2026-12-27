@@ -11,7 +11,13 @@
       "Mila Owen SNIDEL FRAY I.D 版型偏大偏小",
       "小個子日系專櫃品牌推薦"
     ],
-    "brands_covered": ["Mila Owen", "SNIDEL", "FRAY I.D", "URBAN RESEARCH", "BEAMS"],
+    "brands_covered": [
+      "Mila Owen",
+      "SNIDEL",
+      "FRAY I.D",
+      "URBAN RESEARCH",
+      "BEAMS"
+    ],
     "hero_photo": "assets/editorial/cover_sizing_guide.jpg"
   },
   {
@@ -26,7 +32,12 @@
       "台灣夏天日系穿搭布料推薦",
       "日牌西裝褲不悶熱材質"
     ],
-    "brands_covered": ["MUJI", "UNIQLO", "UNITED ARROWS", "IENA"],
+    "brands_covered": [
+      "MUJI",
+      "UNIQLO",
+      "UNITED ARROWS",
+      "IENA"
+    ],
     "hero_photo": "assets/editorial/cover_fabric_guide.jpg"
   },
   {
@@ -41,7 +52,12 @@
       "假胯寬西裝褲打褶怎麼選",
       "高腰寬褲褲長幾公分顯瘦"
     ],
-    "brands_covered": ["GU", "UNIQLO", "Mila Owen", "PLST"],
+    "brands_covered": [
+      "GU",
+      "UNIQLO",
+      "Mila Owen",
+      "PLST"
+    ],
     "hero_photo": "assets/editorial/pear-body-high-waisted-trousers-measurement-guide_cover.jpg"
   },
   {
@@ -56,7 +72,13 @@
       "Bou Jeloud BAB 日牌版型評價",
       "日系大人感選品通路差異"
     ],
-    "brands_covered": ["URBAN RESEARCH", "IENA", "Bou Jeloud", "BAB", "Lilyé"],
+    "brands_covered": [
+      "URBAN RESEARCH",
+      "IENA",
+      "Bou Jeloud",
+      "BAB",
+      "Lilyé"
+    ],
     "hero_photo": "assets/editorial/about_tokyo_cafe_table.jpg"
   },
   {
@@ -71,7 +93,12 @@
       "美麗諾羊毛台灣洗護方法",
       "顯瘦不顯壯針織織法"
     ],
-    "brands_covered": ["UNIQLO", "MUJI", "SLOBE IENA", "SHIPS"],
+    "brands_covered": [
+      "UNIQLO",
+      "MUJI",
+      "SLOBE IENA",
+      "SHIPS"
+    ],
     "hero_photo": "assets/editorial/about_tokyo_cafe_table.jpg"
   },
   {
@@ -86,7 +113,53 @@
       "日系羊毛大衣重量比較",
       "落肩大衣顯瘦技巧"
     ],
-    "brands_covered": ["Mila Owen", "NATURAL BEAUTY BASIC", "IENA", "BEAUTY&YOUTH"],
+    "brands_covered": [
+      "Mila Owen",
+      "NATURAL BEAUTY BASIC",
+      "IENA",
+      "BEAUTY&YOUTH"
+    ],
     "hero_photo": "assets/editorial/about_select_shop_rack.jpg"
+  },
+  {
+    "id": "pillar_007",
+    "slug": "taiwan-humid-jp-linen-sheer-shirt-comparison",
+    "pillar_type": "pure_craft_organic",
+    "include_lilye": false,
+    "title": "台灣濕熱夏天日系亞麻與透膚襯衫實測對照表：MUJI、UNIQLO U、GLOBAL WORK 透氣度、混紡比例與防黏背版型公分指南",
+    "category": "布料與氣候實測",
+    "target_queries": [
+      "台灣 濕熱 日系 亞麻 透膚 襯衫 推薦",
+      "日系亞麻襯衫不刺癢混紡比例比較",
+      "台灣夏天透膚襯衫防曬不悶熱版型公分數"
+    ],
+    "brands_covered": [
+      "MUJI",
+      "UNIQLO U",
+      "GLOBAL WORK",
+      "UNITED ARROWS"
+    ],
+    "hero_photo": "assets/editorial/cover_fabric_guide.jpg"
+  },
+  {
+    "id": "pillar_008",
+    "slug": "jp-size-36-38-and-0-1-taiwan-conversion-guide",
+    "pillar_type": "independent_jp_brand_review",
+    "include_lilye": false,
+    "title": "日本女裝 36／38 號與 0／1 號、Free Size 換算台灣尺碼公分對照表：看懂日牌平鋪身幅、肩幅、着丈避雷 FAQ",
+    "category": "品牌版型資料庫",
+    "target_queries": [
+      "日本女裝 36 38 號 換算 台灣 尺碼",
+      "日牌尺碼對照表 台灣女生 身幅 着丈 怎麼看",
+      "日牌 Free Size 155cm 165cm 實測避雷"
+    ],
+    "brands_covered": [
+      "IENA",
+      "SHIPS",
+      "UNITED ARROWS",
+      "Mila Owen",
+      "SNIDEL"
+    ],
+    "hero_photo": "assets/editorial/cover_sizing_guide.jpg"
   }
 ]
